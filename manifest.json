@@ -1,0 +1,15 @@
+{
+  "name": "당근 리셀 매니저",
+  "short_name": "리셀 매니저",
+  "description": "당근마켓·번개장터 리셀 소싱 리스트와 상품 관리",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F5F6F8",
+  "theme_color": "#FF5A00",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

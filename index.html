@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>당근 리셀 매니저</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#FF5A00">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  :root {
+    --brand: #FF5A00;
+    --brand-dark: #E14E00;
+    --brand-soft: #FFF2E8;
+    --ground: #F5F6F8;
+    --card: #FFFFFF;
+    --fill: #F5F6F8;
+    --line: #ECEEF2;
+    --text: #14161A;
+    --quiet: #7B838F;
+    --faint: #AAB1BB;
+    --green: #0FA958;
+    --green-soft: #E9F9F0;
+    --red: #E84545;
+    --red-soft: #FDEDED;
+    --blue: #2F6BFF;
+    --blue-soft: #ECF2FF;
+    --nav-bg: rgba(255,255,255,0.97);
+    --radius: 18px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #0E1013;
+      --card: #17191E;
+      --fill: #22252C;
+      --line: #2A2E36;
+      --text: #F2F4F7;
+      --quiet: #98A0AC;
+      --faint: #6B7280;
+      --brand-soft: rgba(255,90,0,0.16);
+      --green-soft: rgba(15,169,88,0.18);
+      --red-soft: rgba(232,69,69,0.18);
+      --blue-soft: rgba(47,107,255,0.18);
+      --nav-bg: rgba(23,25,30,0.97);
+    }
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: Pretendard, system-ui, -apple-system, sans-serif;
+    font-variant-numeric: tabular-nums;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .app-header {
+    position: sticky;
+    top: 0;
+    z-index: 15;
+    background: var(--card);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 16px;
+  }
+  .header-inner {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .header-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+  .logo-bolt {
+    width: 30px; height: 30px; border-radius: 10px;
+    background: var(--brand); color: #fff;
+    display: inline-flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .logo-bolt svg { width: 17px; height: 17px; }
+  .header-title { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; margin: 0; white-space: nowrap; }
+  .hdr-links { display: flex; gap: 6px; }
+  .hdr-link {
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    padding: 7px 10px;
+    border-radius: 999px;
+    background: var(--fill);
+    white-space: nowrap;
+  }
+  .wrap {
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 12px 14px calc(92px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 16px;
+    border: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .card-title { font-size: 16px; font-weight: 800; margin: 0; letter-spacing: -0.02em; }
+  .sub { font-size: 12px; color: var(--quiet); line-height: 1.5; }
+  .panel { display: none; flex-direction: column; gap: 12px; }
+  .panel.active { display: flex; }
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(10px);
+    background: rgba(20,22,26,0.94);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 10px 16px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease, transform .18s ease;
+    z-index: 60;
+    max-width: 86vw;
+    text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast.err { background: var(--red); }
+  .tag { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; border-radius: 6px; padding: 2px 6px; background: var(--fill); color: var(--quiet); }
+  .tag.brand { background: var(--brand-soft); color: var(--brand-dark); }
+  .tag.daangn { background: #FFF1E6; color: #C24E00; }
+  .tag.bunjang { background: var(--red-soft); color: var(--red); }
+  .tag.green { background: var(--green-soft); color: var(--green); }
+  .tag.blue { background: var(--blue-soft); color: var(--blue); }
+  .tag.warn { background: var(--brand-soft); color: var(--brand-dark); }
+  .empty { font-size: 13px; color: var(--quiet); text-align: center; padding: 18px 4px; line-height: 1.6; }
+  .btn {
+    border: 0;
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 11px 14px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    text-decoration: none;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-brand { background: var(--brand); color: #fff; }
+  .btn-dark { background: #14161A; color: #fff; }
+  .btn-soft { background: var(--fill); color: var(--text); }
+  .btn-ghost { background: transparent; color: var(--quiet); border: 1px solid var(--line); }
+  .btn-sm { font-size: 12.5px; padding: 8px 10px; min-height: 38px; border-radius: 10px; }
+  .prompt-link {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    text-align: center;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--brand-dark);
+    background: var(--brand-soft);
+    text-decoration: none;
+    border-radius: 12px;
+    padding: 12px;
+    min-height: 44px;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; }
+  .field label { font-size: 12px; font-weight: 700; color: var(--quiet); }
+  .field input, .field select, .field textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 14px;
+    padding: 11px 12px;
+    min-height: 44px;
+  }
+  .field textarea { min-height: 68px; resize: vertical; }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-grid .field.full { grid-column: 1 / -1; }
+
+  /* 소싱 카드 */
+  .src-card {
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    background: var(--card);
+  }
+  .src-card.r1 { border: 2px solid #FFE44D; box-shadow: 0 0 0 4px rgba(255, 232, 105, 0.5); }
+  .src-card.r2 { border: 2px solid #FFEB7A; box-shadow: 0 0 0 3px rgba(255, 236, 140, 0.45); }
+  .src-card.r3 { border: 2px solid #FFF3B8; box-shadow: 0 0 0 2px rgba(255, 244, 180, 0.55); }
+  .rank-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 34px; height: 24px; padding: 0 8px; border-radius: 999px;
+    font-size: 12px; font-weight: 800; background: var(--fill); color: var(--quiet);
+  }
+  .rank-badge.r1 { background: #FFE44D; color: #14161A; }
+  .rank-badge.r2 { background: #FFEE85; color: #14161A; }
+  .rank-badge.r3 { background: #FFF7C9; color: #14161A; }
+  .sort-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 11.5px; font-weight: 800; color: #6B5A00; background: #FFF3B0; border-radius: 999px; padding: 3px 8px; }
+  .src-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+  .src-title { font-size: 14.5px; font-weight: 800; line-height: 1.38; }
+  .src-title a { color: var(--text); text-decoration: none; }
+  .src-price { font-size: 17px; font-weight: 800; color: var(--text); white-space: nowrap; }
+  .src-price small { font-size: 11px; font-weight: 700; color: var(--quiet); margin-right: 4px; }
+  .src-meta { font-size: 12px; color: var(--quiet); }
+  .src-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stat-box { background: var(--fill); border-radius: 10px; padding: 8px; }
+  .stat-box .k { font-size: 10.5px; color: var(--quiet); display: block; margin-bottom: 1px; }
+  .stat-box .v { font-size: 13.5px; font-weight: 800; }
+  .stat-box .v.brand { color: var(--brand-dark); }
+  .copy-block { background: var(--fill); border-radius: 12px; padding: 10px 12px; }
+  .copy-k { font-size: 11.5px; font-weight: 700; color: var(--quiet); margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .copy-v { font-size: 13px; white-space: pre-wrap; line-height: 1.55; }
+  .copy-btn { border: 0; background: var(--card); color: var(--text); font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 5px 9px; cursor: pointer; font-family: inherit; border: 1px solid var(--line); }
+
+  /* 내 상품 */
+  .item-card { border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .item-head { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+  .item-name { font-size: 15px; font-weight: 800; line-height: 1.35; }
+  .item-line { font-size: 12.5px; color: var(--quiet); margin-top: 2px; }
+  .item-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .item-actions .btn { flex: 1; min-width: 96px; }
+  .research-box { background: var(--fill); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .research-row { display: flex; justify-content: space-between; font-size: 13px; gap: 8px; }
+  .research-row b { font-weight: 800; }
+  .price-hero { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding-bottom: 6px; border-bottom: 1px dashed var(--line); }
+  .price-hero .k { font-size: 12px; color: var(--quiet); font-weight: 700; }
+  .price-hero .v { font-size: 20px; font-weight: 800; color: var(--brand-dark); }
+
+  .note-box { background: var(--fill); border-radius: 14px; padding: 12px 14px; font-size: 12.5px; color: var(--quiet); line-height: 1.65; }
+  .note-box b { color: var(--text); }
+  .guide-list { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.75; color: var(--text); }
+  .guide-list li { margin-bottom: 5px; }
+
+  /* 하단 탭바 */
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0;
+    width: 100%;
+    background: var(--nav-bg);
+    border-top: 1px solid var(--line);
+    backdrop-filter: blur(10px);
+    z-index: 30;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bottom-nav-inner {
+    width: 100%;
+    max-width: 680px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .nav-btn {
+    width: 100%;
+    border: 0;
+    background: transparent;
+    color: var(--faint);
+    font-family: inherit;
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 11px 0 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    cursor: pointer;
+    min-width: 0;
+  }
+  .nav-btn svg { width: 22px; height: 22px; }
+  .nav-btn.active { color: var(--brand); }
+
+  /* 관리 탭 */
+  .summary-profit { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+  .mg-stat { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mg-stat .box { background: var(--fill); border-radius: 10px; padding: 8px 6px; text-align: center; }
+  .mg-stat .box .n { font-size: 15px; font-weight: 800; display: block; }
+  .mg-stat .box .l { font-size: 10.5px; color: var(--quiet); }
+  .mg-card { border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .mg-status-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .mg-status-row button { border: 1px solid var(--line); background: var(--card); color: var(--quiet); font-family: inherit; font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 8px 0; min-height: 36px; cursor: pointer; }
+  .mg-status-row button.on { border-color: transparent; color: #fff; }
+  .mg-status-row button.on[data-status="판매중"] { background: var(--brand); }
+  .mg-status-row button.on[data-status="배송중"] { background: var(--blue); }
+  .mg-status-row button.on[data-status="판매완료"] { background: var(--green); }
+  .mg-status-row button.on[data-status="소싱취소"] { background: var(--faint); }
+  .mg-sold-row { display: flex; align-items: center; gap: 8px; }
+  .mg-sold-row input { flex: 1; border: 1px solid var(--line); border-radius: 10px; background: var(--fill); color: var(--text); font-family: inherit; font-size: 14px; padding: 9px 10px; min-height: 40px; }
+</style>
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <span class="logo-bolt" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></svg>
+        </span>
+        <h1 class="header-title">리셀 매니저</h1>
+      </div>
+      <div class="hdr-links">
+        <a class="hdr-link" href="https://www.daangn.com/kr/" target="_blank" rel="noopener">당근</a>
+        <a class="hdr-link" href="https://m.bunjang.co.kr/" target="_blank" rel="noopener">번개장터</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div class="toast" id="toast"></div>
+
+    <!-- TAB 1: 오늘의 소싱 -->
+    <div class="panel active" id="panel-sourcing">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">오늘의 소싱 후보</h2>
+          <span class="sort-chip">추천순</span>
+        </div>
+        <div class="card-head" style="margin-top:-6px">
+          <span class="sub">시세 대비 할인폭이 큰 순서예요</span>
+          <span class="sub" id="dailyDate">아직 없음</span>
+        </div>
+        <div class="sub" id="dailyNote"></div>
+        <div id="dailyList"></div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">소싱 기준</h2>
+          <span class="sub">1만 ~ 10만 원 · 당근 + 번개장터</span>
+        </div>
+        <div class="note-box">
+          <b>당근마켓</b>과 <b>번개장터</b>를 매일 같이 뒤져서, <b>새것·미개봉 위주</b>이면서 같은 키워드 시세(중앙값)보다 <b>싸게 올라온 매물</b>을 골라요.<br>
+          매일 아침 자동으로 새 리스트를 만들고, 카드의 본문 링크를 누르면 그 매물로 바로 이동해요.
+        </div>
+        <a class="prompt-link" href="prompt:리셀 매니저 오늘의 소싱 리스트를 지금 새로 만들어줘 (당근 + 번개장터)">오늘의 소싱 리스트 지금 새로 만들기</a>
+      </section>
+    </div>
+
+    <!-- TAB 2: 내 상품 -->
+    <div class="panel" id="panel-items">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">내가 산 상품</h2>
+          <span class="sub" id="itemCount">0개</span>
+        </div>
+        <div id="itemsList"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">상품 추가</h2>
+          <span class="sub">넣으면 설명이 자동으로 만들어져요</span>
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="fName">상품명</label>
+            <input id="fName" type="text" placeholder="예: 나이키 스톰핏 윈드러너 M">
+          </div>
+          <div class="field">
+            <label for="fBuy">구매가 (원)</label>
+            <input id="fBuy" type="number" inputmode="numeric" placeholder="예: 10000">
+          </div>
+          <div class="field">
+            <label for="fCond">상태</label>
+            <select id="fCond">
+              <option value="미개봉 새상품">미개봉 새상품</option>
+              <option value="개봉만 한 새것">개봉만 한 새것</option>
+              <option value="거의 새것 (사용감 적음)">거의 새것 (사용감 적음)</option>
+              <option value="사용감 있음">사용감 있음</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="fNotes">메모 (사이즈·색상·구성품·모델번호 등)</label>
+            <textarea id="fNotes" placeholder="예: 블랙, M, 택·박스 있음, 11월 구매"></textarea>
+          </div>
+        </div>
+        <button class="btn btn-brand" id="btnAddItem" type="button">상품 추가하고 설명 만들기</button>
+      </section>
+
+      <section class="card">
+        <div class="note-box">
+          상품을 추가하면 <b>제목·상품 설명·해시태그</b>가 바로 만들어져요. <b>‘시세 조사 · 설명 다듬기’</b>를 누르면 Pickle이 당근 시세를 조사해서 <b>추천 판매가</b>까지 채워 줘요.
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: 관리 -->
+    <div class="panel" id="panel-manage">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">이번달 수익</h2>
+          <span class="sub" id="mgMonth">-</span>
+        </div>
+        <div class="summary-profit" id="mgProfit">0원</div>
+        <div class="sub">판매완료 상품의 (실제 판매가 − 사입가) 합계예요.</div>
+        <div class="mg-stat" id="mgStats"></div>
+      </section>
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">소싱 상품 관리</h2>
+          <span class="sub" id="mgCount">0개</span>
+        </div>
+        <div id="mgList"></div>
+      </section>
+    </div>
+
+    <!-- TAB 4: AI 비서 -->
+    <div class="panel" id="panel-ai">
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">AI 비서</h2>
+          <span class="sub">소싱 상품 자동 수정</span>
+        </div>
+        <div class="note-box">
+          소싱한 상품을 넣으면 AI 비서가 <b>당근 시세 조사 → 추천 판매가 → 제목·설명·해시태그</b>를 자동으로 다듬어요. 결과는 ‘내 상품’에도 그대로 반영돼요.
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label for="aName">소싱한 상품</label>
+            <input id="aName" type="text" placeholder="예: 나이키 클래식99 볼캡 모자">
+          </div>
+          <div class="field">
+            <label for="aBuy">사입가 (원)</label>
+            <input id="aBuy" type="number" inputmode="numeric" placeholder="예: 19000">
+          </div>
+          <div class="field">
+            <label for="aCond">상태</label>
+            <select id="aCond">
+              <option value="미개봉 새상품">미개봉 새상품</option>
+              <option value="개봉만 한 새것">개봉만 한 새것</option>
+              <option value="거의 새것 (사용감 적음)">거의 새것 (사용감 적음)</option>
+              <option value="사용감 있음">사용감 있음</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="aNotes">메모 (사이즈·색상·구성품 등)</label>
+            <textarea id="aNotes" placeholder="예: 블랙, 프리사이즈, 정품 택 있음"></textarea>
+          </div>
+        </div>
+        <button class="btn btn-brand" id="btnAiAdd" type="button">AI 비서에게 맡기기</button>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">AI 작업 대기</h2>
+          <span class="sub" id="aiPendingCount">0개</span>
+        </div>
+        <div id="aiPending"></div>
+        <a class="prompt-link" href="prompt:당근 리셀 매니저 AI 비서: 대기 중인 소싱 상품을 자동으로 시세 조사하고 설명·가격을 수정해줘">AI 비서에게 자동 수정 맡기기</a>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2 class="card-title">AI가 다듬은 상품</h2>
+          <span class="sub" id="aiDoneCount">0개</span>
+        </div>
+        <div id="aiDone"></div>
+      </section>
+    </div>
+
+    <!-- TAB 4: 사용법 -->
+    <div class="panel" id="panel-guide">
+      <section class="card">
+        <h2 class="card-title">이렇게 써요</h2>
+        <ol class="guide-list">
+          <li><b>소싱</b> 탭에서 매일 아침 새로 올라온 당근·번개장터 매물을 보고 링크로 들어가 구매해요.</li>
+          <li>산 상품을 <b>AI 비서</b> 탭에 넣으면 AI가 시세·가격·설명·태그를 자동으로 다듬어요.</li>
+          <li><b>관리</b> 탭에서 상품별로 판매중 · 배송중 · 판매완료 · 소싱취소를 바꾸고, 판매완료 상품의 수익이 ‘이번달 수익’에 합산돼요.</li>
+          <li>제목·설명을 복사해서 당근마켓이나 번개장터에 올리고 가격을 맞춰요.</li>
+        </ol>
+      </section>
+      <section class="card">
+        <h2 class="card-title">알아두세요</h2>
+        <div class="note-box">
+          · 당근마켓·번개장터 모두 자동 등록 기능이 없어서, <b>글 올리기 자체는 앱에서 직접</b> 하셔야 해요. 대신 제목·설명·가격·태그를 다 준비해 둬요.<br>
+          · 시세는 두 앱 검색에 <b>지금 올라와 있는 매물들의 가격</b> 기준이라 실제 거래가는 조금 다를 수 있어요.<br>
+          · 검색은 전국 매물 기준이라 거래 전에 지역·택배 가능 여부를 꼭 확인하세요.
+        </div>
+      </section>
+      <section class="card">
+        <h2 class="card-title">지역 · 관심 키워드</h2>
+        <div class="form-grid">
+          <div class="field">
+            <label for="fRegion">내 동네</label>
+            <input id="fRegion" type="text" placeholder="예: 연천">
+          </div>
+          <div class="field">
+            <label for="fKeywords">관심 키워드 (쉼표)</label>
+            <input id="fKeywords" type="text" placeholder="예: 모자, 가방, 운동화">
+          </div>
+        </div>
+        <button class="btn btn-soft" id="btnSaveProfile" type="button">저장</button>
+      </section>
+    </div>
+  </main>
+
+  <nav class="bottom-nav" role="tablist">
+    <div class="bottom-nav-inner">
+      <button class="nav-btn active" data-tab="sourcing" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"></path></svg>
+        <span>소싱</span>
+      </button>
+      <button class="nav-btn" data-tab="items" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7Z"></path><path d="M9 7a3 3 0 0 1 6 0"></path></svg>
+        <span>내 상품</span>
+      </button>
+      <button class="nav-btn" data-tab="manage" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"></rect><path d="M9 4h6v3H9z"></path><path d="M9 12h6"></path><path d="M9 16h4"></path></svg>
+        <span>관리</span>
+      </button>
+      <button class="nav-btn" data-tab="ai" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v3"></path><path d="M12 18v3"></path><path d="M3 12h3"></path><path d="M18 12h3"></path><path d="M6.3 6.3l2 2"></path><path d="M15.7 15.7l2 2"></path><path d="M17.7 6.3l-2 2"></path><path d="M8.3 15.7l-2 2"></path><circle cx="12" cy="12" r="3"></circle></svg>
+        <span>AI 비서</span>
+      </button>
+      <button class="nav-btn" data-tab="guide" type="button">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+        <span>사용법</span>
+      </button>
+    </div>
+  </nav>
+
+<script>
+(() => {
+  const KEYS = {
+    items: "resell_items_v1",
+    daily: "resell_daily_v1",
+    profile: "resell_profile_v1",
+    selected: "resell_selected_v1"
+  };
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const fmt = (n) => Math.round(Number(n || 0)).toLocaleString("ko-KR");
+  let toastTimer = null;
+
+  function showToast(msg, isErr = false) {
+    const el = $("toast");
+    el.textContent = msg;
+    el.className = "toast show" + (isErr ? " err" : "");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = "toast"; }, 2600);
+  }
+  function readJson(key, fallback) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return fallback;
+      return JSON.parse(raw);
+    } catch (_) { return fallback; }
+  }
+  function writeJson(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (_) {}
+  }
+
+  let items = readJson(KEYS.items, []);
+  if (!Array.isArray(items)) items = [];
+  let daily = readJson(KEYS.daily, null);
+  let profile = readJson(KEYS.profile, { region: "연천", keywords: "" });
+  if (!profile || typeof profile !== "object") profile = { region: "연천", keywords: "" };
+
+  function saveItems() { writeJson(KEYS.items, items); }
+
+  function copyText(text) {
+    if (!text) return;
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, text.length);
+      const ok = document.execCommand("copy");
+      document.body.removeChild(ta);
+      if (ok) showToast("복사했어요!");
+      else showToast("복사가 안 되면 글을 길게 눌러 선택해 주세요.", true);
+    } catch (_) { showToast("복사가 안 되면 글을 길게 눌러 선택해 주세요.", true); }
+  }
+
+  // ---------- 상품 설명 자동 생성 ----------
+  function condPhrase(cond) {
+    if (cond === "미개봉 새상품") return "미개봉 새상품 그대로 보내드려요. 포장도 뜯지 않았어요.";
+    if (cond === "개봉만 한 새것") return "개봉만 했고 사용은 하지 않았어요.";
+    if (cond === "거의 새것 (사용감 적음)") return "몇 번 안 쓰고 보관해서 사용감이 거의 없어요.";
+    if (cond === "사용감 있음") return "사용감은 조금 있지만 상태는 괜찮아요. 사진에서 자세히 확인해 주세요.";
+    return "상태는 사진에서 확인해 주세요.";
+  }
+  function condTag(cond) {
+    if (cond === "미개봉 새상품") return "[미개봉]";
+    if (cond === "개봉만 한 새것") return "[개봉만 함]";
+    if (cond === "거의 새것 (사용감 적음)") return "[거의 새것]";
+    return "";
+  }
+  function suggestStartPrice(buy) {
+    const b = Number(buy || 0);
+    if (!(b > 0)) return 0;
+    let v = Math.round((b * 1.5) / 1000) * 1000;
+    if (v < b + 3000) v = Math.round((b + 3000) / 1000) * 1000;
+    return v;
+  }
+  function cleanToken(t) {
+    return String(t || "").replace(/[^\w가-힣]/g, "");
+  }
+  function buildDescription(it) {
+    const name = String(it.name || "").trim();
+    const cond = String(it.condition || "");
+    const notes = String(it.notes || "").trim();
+    const region = String(profile.region || "연천");
+    const title = `${condTag(cond)} ${name}`.replace(/\s+/g, " ").trim();
+    const lines = [];
+    lines.push(condPhrase(cond));
+    if (notes) lines.push("", `· 정보: ${notes}`);
+    lines.push("", "사진은 직접 찍어서 올렸어요. 궁금한 점은 편하게 채팅 주세요 :)");
+    lines.push("", `거래: ${region} 직거래 또는 택배 가능해요. (택배비 선불 3,000원)`);
+    const tokens = name.split(/\s+/).filter(Boolean).slice(0, 4).map(cleanToken).filter(Boolean).map((t) => "#" + t);
+    const extra = ["#" + cleanToken(cond), `#${region}중고거래`, "#중고거래", "#리셀"];
+    const tags = [...new Set([...tokens, ...extra])].filter((t) => t.length > 1).slice(0, 8).join(" ");
+    return { title, body: lines.join("\n"), tags, suggested_price: suggestStartPrice(it.buy_price) };
+  }
+  function itemTexts(it) {
+    const r = it.research || null;
+    const auto = it.desc || buildDescription(it);
+    return {
+      title: (r && r.title) ? r.title : auto.title,
+      body: (r && r.body) ? r.body : auto.body,
+      tags: (r && r.tags) ? r.tags : auto.tags,
+      suggested: (r && r.suggested_price) ? r.suggested_price : auto.suggested_price
+    };
+  }
+
+  function sourceOf(it) { return it && it.source ? String(it.source) : "당근"; }
+  function sourceTag(it) {
+    const s = sourceOf(it);
+    return s === "번개장터"
+      ? `<span class="tag bunjang">번개장터</span>`
+      : `<span class="tag daangn">당근</span>`;
+  }
+  function sourceBtnLabel(it) {
+    return sourceOf(it) === "번개장터" ? "번개장터에서 이 매물 보기" : "당근에서 이 매물 보기";
+  }
+
+  function renderDaily() {
+    const list = (daily && Array.isArray(daily.items)) ? daily.items : [];
+    $("dailyDate").textContent = daily && daily.date ? daily.date + " 기준" : "아직 없음";
+    $("dailyNote").textContent = (daily && daily.note) ? daily.note : "";
+    if (!list.length) {
+      $("dailyList").innerHTML = `<div class="empty">아직 오늘의 소싱 리스트가 없어요.<br>위의 ‘지금 새로 만들기’를 누르거나, 내일 아침부터 자동으로 올라와요.</div>`;
+      return;
+    }
+    $("dailyList").innerHTML = `<div style="display:flex; flex-direction:column; gap:10px">${list.map((raw) => {
+      const med = Number(raw.median || 0);
+      const p = Number(raw.price || 0);
+      return { it: raw, disc: med > 0 ? (med - p) / med : 0 };
+    }).sort((a, b) => (b.disc - a.disc) || 0).map((row, rank) => {
+      const it = row.it;
+      const rcls = rank === 0 ? "r1" : rank === 1 ? "r2" : rank === 2 ? "r3" : "";
+      const link = esc(it.link || "");
+      const desc = it.desc || "";
+      const isBunjang = sourceOf(it) === "번개장터";
+      const bjSearch = `https://m.bunjang.co.kr/keywords/${encodeURIComponent(it.title || it.keyword || "")}`;
+      const googleSearch = `https://www.google.com/search?q=${encodeURIComponent("번개장터 " + (it.title || ""))}`;
+      return `
+        <div class="src-card ${rcls}">
+          <div class="src-tags">
+            <span class="rank-badge ${rcls}">${rank + 1}위</span>
+            ${sourceTag(it)}
+            ${it.keyword ? `<span class="tag">${esc(it.keyword)}</span>` : ""}
+            ${it.condition ? `<span class="tag green">${esc(it.condition)}</span>` : ""}
+          </div>
+          <div class="src-top">
+            <div class="src-title"><a href="${link}" target="_blank" rel="noopener">${esc(it.title)}</a></div>
+          </div>
+          <div class="src-meta">${esc(it.region || "")}${it.time ? " · " + esc(it.time) : ""}</div>
+          <div class="stat-grid">
+            <div class="stat-box"><span class="k">매물 가격</span><span class="v">${fmt(it.price)}원</span></div>
+            <div class="stat-box"><span class="k">시세 중앙값</span><span class="v">${it.median ? fmt(it.median) + "원" : "-"}</span></div>
+            <div class="stat-box"><span class="k">추천 판매가</span><span class="v brand">${it.suggest ? fmt(it.suggest) + "원" : "-"}</span></div>
+          </div>
+          ${it.margin != null ? `<div class="src-meta">예상 차익 <b style="color:var(--brand-dark)">${fmt(it.margin)}원</b></div>` : ""}
+          ${it.reason ? `<div class="src-meta">${esc(it.reason)}</div>` : ""}
+          ${desc ? `
+          <div class="copy-block">
+            <div class="copy-k"><span>판매글 초안</span><button class="copy-btn" data-copy="${esc(desc)}" type="button">복사</button></div>
+            <div class="copy-v">${esc(desc)}</div>
+          </div>` : ""}
+          <a class="btn btn-brand btn-sm" href="${link}" target="_blank" rel="noopener">${sourceBtnLabel(it)}</a>
+          ${isBunjang ? `
+          <div class="item-actions">
+            <a class="btn btn-soft btn-sm" href="${esc(bjSearch)}" target="_blank" rel="noopener">번개장터 검색으로 찾기</a>
+            <a class="btn btn-soft btn-sm" href="${esc(googleSearch)}" target="_blank" rel="noopener">구글에서 찾기</a>
+          </div>
+          <button class="btn btn-ghost btn-sm" data-copy="${esc(it.title || "")}" type="button">상품명 복사 (번개장터 앱 검색용)</button>
+          <div class="sub">매물 페이지가 안 열리면 ‘검색으로 찾기’를 누르거나, 상품명을 복사해서 번개장터 앱 검색창에 붙여넣어 보세요.</div>
+          ` : `
+          <button class="btn btn-ghost btn-sm" data-copy="${esc(it.title || "")}" type="button">상품명 복사 (당근 앱 검색용)</button>
+          <div class="sub">열린 페이지 아래 ‘당근 앱에서 보기’를 누르면 당근 앱으로 넘어가요. 안 되면 상품명을 복사해서 당근 앱 검색창에 붙여넣어 보세요.</div>
+          `}
+        </div>`;
+    }).join("")}</div>`;
+  }
+
+  function renderItems() {
+    $("itemCount").textContent = `${items.length}개`;
+    if (!items.length) {
+      $("itemsList").innerHTML = `<div class="empty">아직 산 상품이 없어요.<br>아래에서 상품을 추가하면 설명이 바로 만들어져요.</div>`;
+      return;
+    }
+    const list = [...items].sort((a, b) => Number(b.created_at || 0) - Number(a.created_at || 0));
+    $("itemsList").innerHTML = `<div style="display:flex; flex-direction:column; gap:12px">${list.map((it) => {
+      const r = it.research || null;
+      const t = itemTexts(it);
+      const promptHref = "prompt:리셀 매니저에서 선택한 상품 시세 조사하고 판매 설명 다듬어줘";
+      const dgLink = `https://www.daangn.com/kr/search/?q=${encodeURIComponent(it.name || "")}`;
+      const bjLink = `https://m.bunjang.co.kr/keywords/${encodeURIComponent(it.name || "")}`;
+      return `
+        <div class="item-card" data-id="${esc(it.id)}">
+          <div class="item-head">
+            <div>
+              <div class="item-name">${esc(it.name)}</div>
+              <div class="item-line">구매가 ${fmt(it.buy_price)}원 · ${esc(it.condition || "")}</div>
+              ${it.notes ? `<div class="item-line">메모: ${esc(it.notes)}</div>` : ""}
+            </div>
+            <span class="tag ${r ? "green" : "warn"}">${r ? "AI 수정 완료" : "자동 생성"}</span>
+          </div>
+          ${r ? `
+          <div class="research-box">
+            <div class="price-hero"><span class="k">추천 판매가</span><span class="v">${fmt(r.suggested_price)}원</span></div>
+            <div class="research-row"><span>당근 시세 범위</span><b>${fmt(r.low)} ~ ${fmt(r.high)}원</b></div>
+            <div class="research-row"><span>시세 중앙값 (${r.count || 0}개 기준)</span><b>${fmt(r.median)}원</b></div>
+            <div class="research-row"><span>예상 수익</span><b>${r.expected_profit != null ? fmt(r.expected_profit) + "원" : "-"} (${r.margin_pct != null ? Number(r.margin_pct).toFixed(0) + "%" : "-"})</b></div>
+            ${r.basis ? `<div class="sub">${esc(r.basis)}</div>` : ""}
+          </div>` : `
+          <div class="research-box">
+            <div class="price-hero"><span class="k">참고 시작가</span><span class="v">${fmt(t.suggested)}원</span></div>
+            <div class="sub">구매가의 1.5배로 잡은 값이에요. ‘시세 조사’를 누르면 당근 시세로 다시 계산해요.</div>
+          </div>`}
+          <div class="copy-block">
+            <div class="copy-k"><span>제목</span><button class="copy-btn" data-copy="${esc(t.title)}" type="button">복사</button></div>
+            <div class="copy-v">${esc(t.title)}</div>
+          </div>
+          <div class="copy-block">
+            <div class="copy-k"><span>상품 설명</span><button class="copy-btn" data-copy="${esc(t.body)}" type="button">복사</button></div>
+            <div class="copy-v">${esc(t.body)}</div>
+          </div>
+          <div class="copy-block">
+            <div class="copy-k"><span>해시태그</span><button class="copy-btn" data-copy="${esc(t.tags)}" type="button">복사</button></div>
+            <div class="copy-v">${esc(t.tags)}</div>
+          </div>
+          <div class="sub">복사 버튼이 안 되면 글을 길게 눌러 선택해서 복사해 주세요.</div>
+          <div class="item-actions">
+            <a class="btn btn-brand btn-sm" href="${promptHref}" data-select="${esc(it.id)}" onclick="window.__selectItem && window.__selectItem('${esc(it.id)}')">${r ? "시세 조사 · 설명 다듬기" : "시세 조사 · 설명 다듬기"}</a>
+            <button class="btn btn-soft btn-sm" data-regen="${esc(it.id)}" type="button">설명 다시 만들기</button>
+          </div>
+          <div class="item-actions">
+            <a class="btn btn-soft btn-sm" href="${dgLink}" target="_blank" rel="noopener">당근 시세 보기</a>
+            <a class="btn btn-soft btn-sm" href="${bjLink}" target="_blank" rel="noopener">번개 시세 보기</a>
+          </div>
+          <div class="item-actions">
+            <button class="btn btn-soft btn-sm" data-sold="${esc(it.id)}" type="button">판매 완료</button>
+            <button class="btn btn-ghost btn-sm" data-del="${esc(it.id)}" type="button">삭제</button>
+          </div>
+        </div>`;
+    }).join("")}</div>`;
+  }
+
+  function renderProfile() {
+    $("fRegion").value = profile.region || "";
+    $("fKeywords").value = profile.keywords || "";
+  }
+
+  function aiTime(ts) {
+    if (!ts) return "";
+    const d = new Date(Number(ts));
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${mm}.${dd} ${hh}:${mi}`;
+  }
+
+  function renderAI() {
+    const pending = items.filter((it) => !it.research);
+    const done = items.filter((it) => it.research).sort((a, b) => Number((b.research && b.research.ai_updated_at) || b.ai_updated_at || 0) - Number((a.research && a.research.ai_updated_at) || a.ai_updated_at || 0));
+    $("aiPendingCount").textContent = `${pending.length}개`;
+    $("aiDoneCount").textContent = `${done.length}개`;
+    $("aiPending").innerHTML = pending.length
+      ? `<div style="display:flex;flex-direction:column;gap:8px">${pending.map((it) => `
+        <div class="src-card">
+          <div class="src-top"><div class="src-title">${esc(it.name)}</div></div>
+          <div class="src-meta">사입가 ${fmt(it.buy_price)}원 · ${esc(it.condition || "")} · <span class="tag warn">AI 대기</span></div>
+        </div>`).join("")}</div>`
+      : `<div class="empty">대기 중인 상품이 없어요.<br>위에 소싱한 상품을 넣어 보세요.</div>`;
+    $("aiDone").innerHTML = done.length
+      ? `<div style="display:flex;flex-direction:column;gap:8px">${done.map((it) => {
+          const r = it.research;
+          const t = r.ai_updated_at || it.ai_updated_at;
+          return `
+        <div class="src-card">
+          <div class="src-tags"><span class="tag green">AI 수정 완료</span>${t ? `<span class="tag">${esc(aiTime(t))}</span>` : ""}</div>
+          <div class="src-title">${esc(r.title || it.name)}</div>
+          <div class="stat-grid">
+            <div class="stat-box"><span class="k">사입가</span><span class="v">${fmt(it.buy_price)}원</span></div>
+            <div class="stat-box"><span class="k">시세 중앙값</span><span class="v">${fmt(r.median)}원</span></div>
+            <div class="stat-box"><span class="k">추천 판매가</span><span class="v brand">${fmt(r.suggested_price)}원</span></div>
+          </div>
+          ${r.basis ? `<div class="src-meta">${esc(r.basis)}</div>` : ""}
+        </div>`;
+        }).join("")}</div>`
+      : `<div class="empty">아직 AI가 다듬은 상품이 없어요.</div>`;
+  }
+
+  const STATUSES = ["판매중", "배송중", "판매완료", "소싱취소"];
+  function statusOf(it) { return it.status && STATUSES.includes(it.status) ? it.status : "판매중"; }
+  function suggestedPrice(it) {
+    const r = it.research || {};
+    const d = it.desc || {};
+    return Number(r.suggested_price || d.suggested_price || Math.round((Number(it.buy_price || 0) * 1.5) / 1000) * 1000) || 0;
+  }
+  function monthKey(ts) {
+    const d = new Date(Number(ts) || Date.now());
+    return d.getFullYear() + "." + String(d.getMonth() + 1).padStart(2, "0");
+  }
+  function renderManage() {
+    const nowKey = monthKey(Date.now());
+    $("mgMonth").textContent = nowKey;
+    const counts = { "판매중": 0, "배송중": 0, "판매완료": 0, "소싱취소": 0 };
+    let profit = 0;
+    for (const it of items) {
+      const st = statusOf(it);
+      counts[st] += 1;
+      if (st === "판매완료" && monthKey(it.sold_at || it.created_at) === nowKey) {
+        const sp = Number(it.sold_price || suggestedPrice(it));
+        profit += sp - Number(it.buy_price || 0);
+      }
+    }
+    $("mgProfit").textContent = fmt(profit) + "원";
+    $("mgStats").innerHTML = STATUSES.map((s) => `<div class="box"><span class="n">${counts[s]}</span><span class="l">${s}</span></div>`).join("");
+    $("mgCount").textContent = items.length + "개";
+    if (!items.length) {
+      $("mgList").innerHTML = `<div class="empty">아직 관리할 소싱 상품이 없어요.<br>‘AI 비서’나 ‘내 상품’에서 상품을 추가하면 여기에 모여요.</div>`;
+      return;
+    }
+    const order = { "판매중": 0, "배송중": 1, "판매완료": 2, "소싱취소": 3 };
+    const list = [...items].sort((a, b) => (order[statusOf(a)] - order[statusOf(b)]) || (Number(b.created_at || 0) - Number(a.created_at || 0)));
+    $("mgList").innerHTML = `<div style="display:flex;flex-direction:column;gap:10px">${list.map((it) => {
+      const st = statusOf(it);
+      const sp = Number(it.sold_price || suggestedPrice(it));
+      const gain = sp - Number(it.buy_price || 0);
+      const tagCls = st === "판매완료" ? "green" : st === "배송중" ? "blue" : st === "소싱취소" ? "" : "warn";
+      return `
+      <div class="mg-card">
+        <div class="item-head">
+          <div>
+            <div class="item-name">${esc(it.name)}</div>
+            <div class="item-line">사입가 ${fmt(it.buy_price)}원 · 추천 판매가 ${fmt(suggestedPrice(it))}원</div>
+          </div>
+          <span class="tag ${tagCls}">${st}</span>
+        </div>
+        <div class="mg-status-row">
+          ${STATUSES.map((s) => `<button type="button" data-setstatus="${esc(it.id)}" data-status="${s}" class="${st === s ? "on" : ""}">${s}</button>`).join("")}
+        </div>
+        ${st === "판매완료" ? `
+        <div class="mg-sold-row">
+          <input type="number" inputmode="numeric" data-soldprice="${esc(it.id)}" value="${sp}" aria-label="실제 판매가">
+          <span class="sub">수익 <b style="color:${gain >= 0 ? "var(--green)" : "var(--red)"}">${fmt(gain)}원</b></span>
+        </div>` : ""}
+      </div>`;
+    }).join("")}</div>`;
+  }
+
+  function renderAll() {
+    renderDaily();
+    renderItems();
+    renderManage();
+    renderAI();
+    renderProfile();
+  }
+
+  window.__selectItem = (id) => {
+    try { localStorage.setItem(KEYS.selected, String(id)); } catch (_) {}
+  };
+
+  document.addEventListener("click", (e) => {
+    const setSt = e.target.closest("[data-setstatus]");
+    if (setSt) {
+      const id = setSt.getAttribute("data-setstatus");
+      const st = setSt.getAttribute("data-status");
+      const it = items.find((x) => String(x.id) === String(id));
+      if (!it) return;
+      it.status = st;
+      if (st === "판매완료") {
+        it.sold_at = it.sold_at || Date.now();
+        it.sold_price = it.sold_price || suggestedPrice(it);
+      }
+      saveItems();
+      renderAll();
+      showToast(`${it.name} → ${st}`);
+      return;
+    }
+    const copyEl = e.target.closest("[data-copy]");
+    if (copyEl) { copyText(copyEl.getAttribute("data-copy")); return; }
+    const regenEl = e.target.closest("[data-regen]");
+    if (regenEl) {
+      const id = regenEl.getAttribute("data-regen");
+      const it = items.find((x) => String(x.id) === String(id));
+      if (!it) return;
+      it.desc = buildDescription(it);
+      saveItems();
+      renderItems();
+      showToast("설명을 새로 만들었어요");
+      return;
+    }
+    const soldEl = e.target.closest("[data-sold]");
+    if (soldEl) {
+      const id = soldEl.getAttribute("data-sold");
+      const it = items.find((x) => String(x.id) === String(id));
+      if (!it) return;
+      it.status = "판매완료";
+      it.sold_at = it.sold_at || Date.now();
+      it.sold_price = it.sold_price || suggestedPrice(it);
+      saveItems();
+      renderAll();
+      showToast(`${it.name} 판매 완료로 표시했어요. ‘관리’ 탭에서 볼 수 있어요`);
+      return;
+    }
+    const delEl = e.target.closest("[data-del]");
+    if (delEl) {
+      const id = delEl.getAttribute("data-del");
+      items = items.filter((x) => String(x.id) !== String(id));
+      saveItems();
+      renderItems();
+      showToast("삭제했어요");
+    }
+  });
+
+  $("btnAddItem").addEventListener("click", () => {
+    const name = ($("fName").value || "").trim();
+    const buy = Number($("fBuy").value || 0);
+    const cond = $("fCond").value;
+    const notes = ($("fNotes").value || "").trim();
+    if (!name) { showToast("상품명을 적어 주세요.", true); return; }
+    if (!(buy > 0)) { showToast("구매가를 원 단위로 적어 주세요.", true); return; }
+    const id = "i" + Date.now();
+    const it = { id, name, buy_price: Math.round(buy), condition: cond, notes, created_at: Date.now(), research: null, status: "판매중" };
+    it.desc = buildDescription(it);
+    items.push(it);
+    saveItems();
+    $("fName").value = ""; $("fBuy").value = ""; $("fNotes").value = "";
+    renderItems();
+    showToast("상품을 추가했어요. 설명이 자동으로 만들어졌어요!");
+  });
+
+  document.addEventListener("change", (e) => {
+    const inp = e.target.closest("[data-soldprice]");
+    if (!inp) return;
+    const id = inp.getAttribute("data-soldprice");
+    const it = items.find((x) => String(x.id) === String(id));
+    if (!it) return;
+    it.sold_price = Math.max(0, Math.round(Number(inp.value || 0)));
+    saveItems();
+    renderAll();
+  });
+
+  $("btnAiAdd").addEventListener("click", () => {
+    const name = ($("aName").value || "").trim();
+    const buy = Number($("aBuy").value || 0);
+    const cond = $("aCond").value;
+    const notes = ($("aNotes").value || "").trim();
+    if (!name) { showToast("소싱한 상품명을 적어 주세요.", true); return; }
+    if (!(buy > 0)) { showToast("사입가를 원 단위로 적어 주세요.", true); return; }
+    const id = "i" + Date.now();
+    const it = { id, name, buy_price: Math.round(buy), condition: cond, notes, created_at: Date.now(), research: null, status: "판매중" };
+    it.desc = buildDescription(it);
+    items.push(it);
+    saveItems();
+    try { localStorage.setItem(KEYS.selected, String(id)); } catch (_) {}
+    $("aName").value = ""; $("aBuy").value = ""; $("aNotes").value = "";
+    renderAll();
+    showToast("AI 작업 대기에 넣었어요! 아래 ‘AI 비서에게 자동 수정 맡기기’를 눌러 주세요.");
+  });
+
+  $("btnSaveProfile").addEventListener("click", () => {
+    profile.region = ($("fRegion").value || "").trim() || "연천";
+    profile.keywords = ($("fKeywords").value || "").trim();
+    writeJson(KEYS.profile, profile);
+    renderProfile();
+    showToast("저장했어요");
+  });
+
+  document.querySelectorAll(".nav-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      const tab = b.dataset.tab;
+      document.querySelectorAll(".nav-btn").forEach((x) => x.classList.toggle("active", x === b));
+      document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === "panel-" + tab));
+      try { sessionStorage.setItem("resellTab", tab); } catch (_) {}
+    });
+  });
+
+  window.addEventListener("storage", () => {
+    items = readJson(KEYS.items, []);
+    daily = readJson(KEYS.daily, null);
+    profile = readJson(KEYS.profile, profile);
+    renderAll();
+  });
+
+  renderAll();
+  try {
+    const tab = sessionStorage.getItem("resellTab");
+    if (tab) {
+      const btn = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+      if (btn) btn.click();
+    }
+  } catch (_) {}
+})();
+</script>
+<script>
+(function () {
+  if (!/^https?:$/.test(location.protocol)) return;
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
+  }
+  fetch("seed.json?ts=" + Date.now(), { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((seed) => {
+      if (!seed || !seed.daily) return;
+      try {
+        if (!localStorage.getItem("resell_profile_v1") && seed.profile) {
+          localStorage.setItem("resell_profile_v1", JSON.stringify(seed.profile));
+        }
+        const cur = JSON.parse(localStorage.getItem("resell_daily_v1") || "null");
+        const curT = (cur && cur.updatedAt) || "";
+        const newT = seed.daily.updatedAt || "";
+        if (!cur || (newT && newT > curT)) {
+          localStorage.setItem("resell_daily_v1", JSON.stringify(seed.daily));
+          location.reload();
+        }
+      } catch (_) {}
+    })
+    .catch(() => {});
+})();
+</script>
+</body>
+</html>
