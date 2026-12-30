@@ -627,7 +627,7 @@
     width: 100%;
     max-width: 680px;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .nav-btn {
     appearance: none;
@@ -671,6 +671,37 @@
 
   .panel { display: none; flex-direction: column; gap: 12px; }
   .panel.active { display: flex; }
+
+  /* 사용설명서 */
+  .guide-top { display: flex; align-items: center; gap: 10px; }
+  .guide-emoji { font-size: 26px; line-height: 1; }
+  .guide-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+  .guide-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; }
+  .guide-sec { display: flex; flex-direction: column; gap: 10px; }
+  .guide-h { display: flex; align-items: center; gap: 7px; font-size: 14.5px; font-weight: 800; letter-spacing: -0.01em; }
+  .guide-no { display: inline-flex; width: 20px; height: 20px; border-radius: 999px; background: var(--upbit-navy); color: #fff; font-size: 11px; font-weight: 800; align-items: center; justify-content: center; flex-shrink: 0; }
+  .guide-p { font-size: 13px; line-height: 1.65; color: var(--quiet); }
+  .guide-p strong { color: var(--text); font-weight: 700; }
+  .guide-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .guide-tab { background: var(--fill); border-radius: 10px; padding: 10px 11px; }
+  .guide-tab b { display: block; font-size: 13px; margin-bottom: 3px; }
+  .guide-tab span { font-size: 11.5px; color: var(--quiet); line-height: 1.5; display: block; }
+  .guide-step { display: flex; gap: 9px; align-items: flex-start; }
+  .guide-step .guide-no { margin-top: 1px; }
+  .guide-step div { font-size: 13px; line-height: 1.55; }
+  .guide-kv { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .guide-kv th { text-align: left; font-weight: 700; padding: 7px 0; border-bottom: 1px solid var(--line); width: 42%; color: var(--text); vertical-align: top; }
+  .guide-kv td { padding: 7px 0; border-bottom: 1px solid var(--line); color: var(--quiet); line-height: 1.5; }
+  .guide-kv tr:last-child th, .guide-kv tr:last-child td { border-bottom: 0; }
+  .guide-faq { border-top: 1px solid var(--line); padding-top: 10px; }
+  .guide-faq:first-child { border-top: 0; padding-top: 0; }
+  .guide-q { font-size: 13px; font-weight: 700; margin-bottom: 3px; }
+  .guide-a { font-size: 12.5px; color: var(--quiet); line-height: 1.6; }
+  .guide-warn { background: #FFF7E8; color: #8A5A00; border-radius: 10px; padding: 11px 12px; font-size: 12.5px; line-height: 1.6; }
+  @media (prefers-color-scheme: dark) {
+    .guide-warn { background: #33290F; color: #F4C86A; }
+    .guide-no { background: #6EA8FF; color: #0B1524; }
+  }
 
   .note-box {
     font-size: 12.5px;
@@ -953,6 +984,89 @@
         <div id="tradeList"></div>
       </section>
     </div>
+    <!-- TAB 5: 사용설명서 -->
+    <div class="panel" id="panel-guide">
+      <section class="card">
+        <div class="guide-top">
+          <span class="guide-emoji">📘</span>
+          <div>
+            <div class="guide-title">업비트 간편 트레이더 사용설명서</div>
+            <div class="guide-sub">처음이어도 차례대로만 보면 바로 쓸 수 있어요</div>
+          </div>
+        </div>
+        <div class="note-box" style="margin-top:12px">
+          업비트의 <strong>실시간 시세</strong>로 미리 연습하는 <strong>모의 트레이딩 앱</strong>이에요. 지금은 실제 돈이 오가지 않고, 보유·수익·기록이 이 브라우저(또는 피클 앱)에 저장돼요.
+        </div>
+      </section>
+
+      <section class="card guide-sec">
+        <div class="guide-h"><span class="guide-no">1</span>4개 탭 한눈에 보기</div>
+        <div class="guide-tabs">
+          <div class="guide-tab"><b>투자내역</b><span>총 보유자산·평가손익·수익률을 맨 위에서 보고, ‘매수 필요 종목’과 ‘매도 필요 종목’, 보유 코인을 한 눈에 확인해요.</span></div>
+          <div class="guide-tab"><b>거래소</b><span>업비트 원화마켓 전체 코인을 검색·정렬해 보고, 코인을 누르면 차트와 직접 매수·매도 창이 열려요.</span></div>
+          <div class="guide-tab"><b>타이밍</b><span>AI가 고른 ‘추천 종목’과 점수·이유를 보고, <b>AI 자동 매수</b>·<b>자동 매도</b> 버튼을 여기서도 누를 수 있어요.</span></div>
+          <div class="guide-tab"><b>설정</b><span>매매 전략(손절률·1회 매수금 등)을 바꾸고, 모의 초기화와 체결 내역을 관리해요.</span></div>
+        </div>
+        <div class="guide-p">다섯 번째 탭인 이 <strong>사용법</strong> 화면에서는 앱 쓰는 법을 언제든 다시 볼 수 있어요.</div>
+      </section>
+
+      <section class="card guide-sec">
+        <div class="guide-h"><span class="guide-no">2</span>매수는 이렇게 해요</div>
+        <div class="guide-step"><span class="guide-no">1</span><div><strong>종목 고르기</strong> — 홈의 ‘매수 필요 종목’을 누르거나, 거래소 탭에서 코인을 검색해요.</div></div>
+        <div class="guide-step"><span class="guide-no">2</span><div><strong>차트 확인</strong> — 코인을 누르면 1분·5분·1시간·일봉 차트와 거래량이 열려요.</div></div>
+        <div class="guide-step"><span class="guide-no">3</span><div><strong>금액 정해 매수</strong> — 주문 칸에 금액을 넣거나 10·25·50·100% 버튼으로 비율을 맞춰요. 매수는 시장가로 바로 체결돼요.</div></div>
+        <div class="guide-p">산 코인을 팔 때는 보유 코인 카드의 <strong>매도</strong> 버튼이나 코인 상세 화면에서 비율(10/25/50/100%)을 골라 매도해요.</div>
+      </section>
+
+      <section class="card guide-sec">
+        <div class="guide-h"><span class="guide-no">3</span>AI 자동 매수는 이렇게 골라요</div>
+        <div class="guide-p">거래대금이 큰 상위 코인의 60분봉을 받아서 다섯 가지로 점수를 매기고, <strong>기준 점수(기본 55점)</strong>를 넘는 코인만 최대 보유 종목 수와 가용 원화 한도 안에서 사요.</div>
+        <table class="guide-kv">
+          <tr><th>추세 (30점)</th><td>가격·5시간선·20시간선이 위로 정렬돼 있는지</td></tr>
+          <tr><th>모멘텀 (20점)</th><td>24시간 상승률이 적당한지 (너무 오른 건 감점)</td></tr>
+          <tr><th>거래량 (20점)</th><td>최근 거래량이 평소보다 몰리고 있는지</td></tr>
+          <tr><th>RSI (15점)</th><td>과열(78↑)이 아닌 적당한 구간인지</td></tr>
+          <tr><th>가격 구조 (15점)</th><td>최근 24시간 범위에서 위치와 고점 돌파 여부</td></tr>
+        </table>
+        <div class="guide-p">추천 종목 목록은 15분마다 저절로 새로 계산되고, 점수를 낮추면 더 많은 종목이 후보에 올라요.</div>
+      </section>
+
+      <section class="card guide-sec">
+        <div class="guide-h"><span class="guide-no">4</span>손실은 이렇게 막아요</div>
+        <table class="guide-kv">
+          <tr><th>개별 손절 (−15%)</th><td>산 코인이 평균 매수가 대비 15% 떨어지면 자동 매도</td></tr>
+          <tr><th>시드 방어선 (−10%)</th><td>처음 시드보다 총 자산이 10% 줄면 전부 팔고 신규 매수 중단. 브리핑 배너의 <b>재개</b> 버튼으로 풀 수 있어요</td></tr>
+          <tr><th>목표 익절</th><td>설정에서 켜면 그 수익률에 도달할 때 자동 매도 (기본 꺼둠)</td></tr>
+        </table>
+        <div class="guide-p">‘자동 매도’ 버튼을 누르면 보유 코인을 이 기준에 맞춰 점검해요.</div>
+      </section>
+
+      <section class="card guide-sec">
+        <div class="guide-h"><span class="guide-no">5</span>설정 항목이 뜻하는 것</div>
+        <table class="guide-kv">
+          <tr><th>스캔 시 자동 매수·손절</th><td>끄면 신호만 띄우고 직접 매수·매도해요</td></tr>
+          <tr><th>1회 매수금</th><td>한 번에 사는 원화 금액 (기본 100,000원)</td></tr>
+          <tr><th>최대 보유 종목</th><td>동시에 들고 있을 수 있는 코인 수 (기본 4개)</td></tr>
+          <tr><th>거래량 급증 배수</th><td>평소보다 거래량이 몇 배 늘면 신호로 볼지 (기본 3배)</td></tr>
+          <tr><th>기준 분봉</th><td>거래량을 재는 봉 간격 (기본 5분봉)</td></tr>
+          <tr><th>개별 손절 / 목표 익절</th><td>손절 %와 익절 % (익절 0이면 꺼짐)</td></tr>
+          <tr><th>시드 방어선</th><td>총 자산이 처음 시드에서 몇 % 빠지면 멈출지 (기본 10%)</td></tr>
+          <tr><th>스캔 코인 수 / AI 기준 점수</th><td>몇 종목을 보고, 몇 점 이상을 살지</td></tr>
+        </table>
+      </section>
+
+      <section class="card guide-sec">
+        <div class="guide-h"><span class="guide-no">6</span>자주 묻는 것</div>
+        <div class="guide-faq"><div class="guide-q">기록을 처음 상태로 돌리고 싶어요</div><div class="guide-a">설정 탭 맨 아래 ‘모의 초기화’를 누르고 확인을 누르면 돼요.</div></div>
+        <div class="guide-faq"><div class="guide-q">AI 추천이 비어 있어요</div><div class="guide-a">기준 점수를 넘는 코인이 없을 때예요. 잠시 뒤 새로고침하거나 설정에서 점수를 조금 낮춰 보세요.</div></div>
+        <div class="guide-faq"><div class="guide-q">‘업비트 오류(429)’가 떴어요</div><div class="guide-a">요청이 잠깐 몰릴 때 나요. 몇 분 뒤 다시 불러오면 정상으로 돌아와요.</div></div>
+        <div class="guide-faq"><div class="guide-q">실제 돈으로 매매할 수 있나요?</div><div class="guide-a">지금은 모의 모드예요. 실매매는 PC의 upbit_bot.py를 돌리거나, 설정 탭에서 API 연동을 요청해 주세요.</div></div>
+      </section>
+
+      <section class="card">
+        <div class="guide-warn">꼭 알아두세요: 이 앱은 연습용(모의) 앱이에요. 시세는 실제 업비트 시세지만 주문은 가상으로 체결되고, 앱을 닫으면 자동 갱신이 멈춰요. 투자 판단과 결과의 책임은 사용자 본인에게 있어요.</div>
+      </section>
+    </div>
   </main>
 
   <!-- Bottom Tab Bar -->
@@ -975,6 +1089,10 @@
       <button class="nav-btn" data-tab="settings" type="button">
         <svg class="glyph" aria-hidden="true"><use href="#glyph-settings"></use></svg>
         <span>설정</span>
+      </button>
+      <button class="nav-btn" data-tab="guide" type="button">
+        <span aria-hidden="true" style="font-size:17px; line-height:20px">📘</span>
+        <span>사용법</span>
       </button>
     </div>
   </nav>
