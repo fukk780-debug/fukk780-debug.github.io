@@ -1037,24 +1037,34 @@
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => { navigator.serviceWorker.register("sw.js").catch(() => {}); });
   }
-  fetch("seed.json?ts=" + Date.now(), { cache: "no-store" })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((seed) => {
-      if (!seed || !seed.daily) return;
-      try {
-        if (!localStorage.getItem("resell_profile_v1") && seed.profile) {
-          localStorage.setItem("resell_profile_v1", JSON.stringify(seed.profile));
-        }
-        const cur = JSON.parse(localStorage.getItem("resell_daily_v1") || "null");
-        const curT = (cur && cur.updatedAt) || "";
-        const newT = seed.daily.updatedAt || "";
-        if (!cur || (newT && newT > curT)) {
-          localStorage.setItem("resell_daily_v1", JSON.stringify(seed.daily));
-          location.reload();
-        }
-      } catch (_) {}
-    })
-    .catch(() => {});
+  let syncing = false;
+  function syncSeed() {
+    if (syncing) return;
+    syncing = true;
+    fetch("seed.json?ts=" + Date.now(), { cache: "no-store" })
+      .then((r) => (r.ok && (r.headers.get("content-type") || "").includes("json") ? r.json() : null))
+      .then((seed) => {
+        syncing = false;
+        if (!seed || !seed.daily) return;
+        try {
+          if (!localStorage.getItem("resell_profile_v1") && seed.profile) {
+            localStorage.setItem("resell_profile_v1", JSON.stringify(seed.profile));
+          }
+          const cur = JSON.parse(localStorage.getItem("resell_daily_v1") || "null");
+          const curT = (cur && cur.updatedAt) || "";
+          const newT = seed.daily.updatedAt || "";
+          if (!cur || (newT && newT > curT)) {
+            localStorage.setItem("resell_daily_v1", JSON.stringify(seed.daily));
+            location.reload();
+          }
+        } catch (_) {}
+      })
+      .catch(() => { syncing = false; });
+  }
+  syncSeed();
+  setInterval(syncSeed, 60000);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncSeed(); });
+  window.addEventListener("focus", syncSeed);
 })();
 </script>
 </body>

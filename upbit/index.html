@@ -2274,6 +2274,30 @@
     return snap;
   }
 
+  async function soloAiRefresh() {
+    const st = { ...SOLO_DEFAULT_SETTINGS, ...(soloStore.settings || {}) };
+    const minScore = Number(st.ai_min_score ?? 55);
+    const topN = Math.max(10, Math.min(Number(st.top_n || 12), 15));
+    const poolSize = Math.min(22, Math.max(16, topN + 6));
+    const { tickers, names, warnings } = await upbitAllKrwMarkets();
+    const pool = tickers.filter((t) => !warnings[t.market]).slice(0, poolSize);
+    const picks = [];
+    for (const tk of pool) {
+      try {
+        const it = await soloAnalyzeAi(tk.market, names[tk.market] || tk.market, tk);
+        if (it) picks.push(it);
+      } catch (_) {}
+      await soloSleep(80);
+    }
+    picks.sort((a, b) => b.score - a.score);
+    const heldSet = new Set(soloStore.positions.map((p) => p.market));
+    for (const it of picks) it.is_held = heldSet.has(it.market);
+    soloStore.ai_picks = picks.slice(0, 16);
+    soloStore.last_ai = { picks: picks.slice(0, 16), analyzed_at: kstNow(true), count: picks.length, min_score: minScore };
+    soloSave();
+    return buildSoloSnapshot();
+  }
+
   async function soloAutoSell() {
     if (!soloStore.positions.length) {
       const snap = buildSoloSnapshot();
@@ -2410,6 +2434,7 @@
       }
 
       if (path === "api/scan") return await soloScan(q);
+      if (path === "api/ai-scan" && m === "POST") return await soloAiRefresh();
       if ((path === "api/ai-buy" || path === "api/auto-buy") && m === "POST") return await soloAiBuy();
       if (path === "api/auto-sell" && m === "POST") return await soloAutoSell();
 
@@ -2537,9 +2562,35 @@
     return true;
   }
 
+  function lastSoloAiAgeMin() {
+    const at = (soloStore && soloStore.last_ai && soloStore.last_ai.analyzed_at) || "";
+    const m = /^(\d\d)\/(\d\d) (\d\d):(\d\d)(?::(\d\d))?$/.exec(at);
+    if (!m) return 1e9;
+    const now = new Date();
+    const d = new Date(now.getFullYear(), Number(m[1]) - 1, Number(m[2]), Number(m[3]), Number(m[4]), Number(m[5] || 0));
+    if (d.getTime() - now.getTime() > 600000) d.setFullYear(now.getFullYear() - 1);
+    return (now.getTime() - d.getTime()) / 60000;
+  }
+
+  async function startSoloAutoAiIfStale(force = false) {
+    if (!soloMode || busy) return;
+    if (!force && lastSoloAiAgeMin() < 10) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+    try {
+      busy = true;
+      await soloAiRefresh();
+    } catch (_) {
+    } finally {
+      busy = false;
+    }
+    state = buildSoloSnapshot();
+    render();
+  }
+
   function startSoloAutoRefresh() {
     if (soloTimer) clearInterval(soloTimer);
-    soloTimer = setInterval(async () => {
+    let ticks = 0;
+    const tickPrices = async () => {
       if (!soloMode || busy || document.visibilityState !== "visible") return;
       const markets = soloStore.positions.map((p) => p.market);
       if (!markets.length) return;
@@ -2553,7 +2604,15 @@
         }
         if (changed) { soloSave(); state = buildSoloSnapshot(); render(); }
       } catch (_) {}
+    };
+    soloTimer = setInterval(async () => {
+      ticks += 1;
+      await tickPrices();
+      if (ticks % 45 === 0) startSoloAutoAiIfStale();
     }, 20000);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") { tickPrices(); startSoloAutoAiIfStale(); }
+    });
   }
 
 
@@ -2562,6 +2621,16 @@
   (async () => {
     soloMode = await detectSoloMode();
     if (soloMode) {
+      try {
+        if (!localStorage.getItem(SOLO_KEY)) {
+          const res = await fetch("seed.json?ts=" + Date.now(), { cache: "no-store" });
+          const ct = (res.headers.get("content-type") || "").toLowerCase();
+          if (res.ok && ct.includes("json")) {
+            const seed = await res.json();
+            if (seed && seed.snapshot) window.initialData = seed.snapshot;
+          }
+        }
+      } catch (_) {}
       initSoloStore();
       state = buildSoloSnapshot();
       render();
@@ -2570,7 +2639,8 @@
     const savedTab = sessionStorage.getItem("upbitTab");
     if (savedTab && document.getElementById(`panel-${savedTab}`)) switchTab(savedTab);
     loadAllMarkets();
-    if (!state.last_scan || !state.last_scan.scanned_at) callApi("api/scan?auto=0");
+    if (!state.last_scan || !state.last_scan.scanned_at) await callApi("api/scan?auto=0");
+    if (soloMode) startSoloAutoAiIfStale();
   })();
 })();
 </script>
