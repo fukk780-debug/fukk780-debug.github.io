@@ -1879,11 +1879,13 @@
     try { localStorage.setItem(SOLO_KEY, JSON.stringify(soloStore)); } catch (_) {}
   }
 
-  function initSoloStore() {
-    try {
-      const raw = localStorage.getItem(SOLO_KEY);
-      if (raw) { soloStore = JSON.parse(raw); return; }
-    } catch (_) {}
+  function initSoloStore(forceSeed = false) {
+    if (!forceSeed) {
+      try {
+        const raw = localStorage.getItem(SOLO_KEY);
+        if (raw) { soloStore = JSON.parse(raw); return; }
+      } catch (_) {}
+    }
     const snap = window.initialData || {};
     const st = { ...SOLO_DEFAULT_SETTINGS, ...(snap.settings || {}) };
     soloStore = {
@@ -2621,17 +2623,25 @@
   (async () => {
     soloMode = await detectSoloMode();
     if (soloMode) {
+      let forceSeed = false;
       try {
-        if (!localStorage.getItem(SOLO_KEY)) {
+        const rawSaved = localStorage.getItem(SOLO_KEY);
+        if (rawSaved) {
+          const s0 = JSON.parse(rawSaved);
+          if ((!s0.positions || !s0.positions.length) && (!s0.trades || !s0.trades.length)) forceSeed = true;
+        } else forceSeed = true;
+      } catch (_) { forceSeed = true; }
+      if (forceSeed) {
+        try {
           const res = await fetch("seed.json?ts=" + Date.now(), { cache: "no-store" });
           const ct = (res.headers.get("content-type") || "").toLowerCase();
           if (res.ok && ct.includes("json")) {
             const seed = await res.json();
-            if (seed && seed.snapshot) window.initialData = seed.snapshot;
+            if (seed && seed.snapshot && (seed.snapshot.positions || []).length) window.initialData = seed.snapshot;
           }
-        }
-      } catch (_) {}
-      initSoloStore();
+        } catch (_) {}
+      }
+      initSoloStore(Boolean(window.initialData));
       state = buildSoloSnapshot();
       render();
       startSoloAutoRefresh();
